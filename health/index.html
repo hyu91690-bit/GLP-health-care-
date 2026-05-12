@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLP health care app</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f6f1ff;
+      --bg-soft: #fffaf0;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-strong: rgba(255, 255, 255, 0.96);
+      --surface-soft: #f8f3ff;
+      --text: #201827;
+      --muted: #5c5268;
+      --line: rgba(54, 40, 70, 0.22);
+      --line-strong: rgba(38, 24, 52, 0.52);
+      --accent: #7d5fff;
+      --accent-2: #ffba5a;
+      --accent-3: #38bdf8;
+      --good: #15803d;
+      --warn: #b45309;
+      --danger: #be123c;
+      --shadow: 0 18px 50px rgba(44, 26, 73, 0.14);
+      --tap-shadow: 0 12px 30px rgba(125, 95, 255, 0.30);
+      --chart-grid: rgba(45, 30, 65, 0.16);
+      --calendar-empty: rgba(255,255,255,0.72);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0a0713;
+      --bg-soft: #171026;
+      --surface: rgba(26, 19, 43, 0.88);
+      --surface-strong: rgba(33, 25, 53, 0.96);
+      --surface-soft: rgba(48, 37, 74, 0.86);
+      --text: #fff8ff;
+      --muted: #d9cdef;
+      --line: rgba(232, 216, 255, 0.26);
+      --line-strong: rgba(239, 229, 255, 0.55);
+      --accent: #c4a7ff;
+      --accent-2: #ffd166;
+      --accent-3: #76e4f7;
+      --good: #86efac;
+      --warn: #facc15;
+      --danger: #fda4af;
+      --shadow: 0 18px 54px rgba(0, 0, 0, 0.34);
+      --tap-shadow: 0 14px 36px rgba(196, 167, 255, 0.28);
+      --chart-grid: rgba(239, 229, 255, 0.18);
+      --calendar-empty: rgba(18, 13, 31, 0.68);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 28%),
+        radial-gradient(circle at 86% 6%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 30%),
+        linear-gradient(145deg, var(--bg) 0%, var(--bg-soft) 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    body[data-theme="dark"]::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -2;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.80) 0 1px, transparent 1.7px),
+        radial-gradient(circle, rgba(205,181,255,0.56) 0 1px, transparent 1.6px);
+      background-size: 150px 150px, 240px 240px;
+      background-position: 16px 24px, 90px 62px;
+      opacity: 0.32;
+    }
+
+    button, input, select, textarea, a { font: inherit; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    .app { min-height: 100vh; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+    }
+    .top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .screen-back { width: 42px; height: 42px; padding: 0; font-size: 18px; }
+    .current-screen-title {
+      display: none;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 14px;
+    }
+    body[data-current-page]:not([data-current-page="home"]) .current-screen-title { display: block; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 950;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent-2) 18%, transparent));
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    .brand-badge img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 4px; }
+    .brand-text { font-size: 20px; overflow: hidden; text-overflow: ellipsis; }
+    .brand.home-link {
+      cursor: pointer;
+      padding: 4px 7px 4px 4px;
+      border-radius: 18px;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .brand.home-link:hover, .brand.home-link:focus-visible {
+      background: color-mix(in srgb, var(--accent-3) 16%, transparent);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent);
+      outline: none;
+    }
+    .brand.home-link:active { transform: scale(0.96); }
+    .home-menu-hint {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent-3) 13%, var(--surface));
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1.4;
+    }
+    .home-menu-hint strong { color: var(--text); font-weight: 950; }
+    .hamburger, .icon-btn, .small-btn, .primary-btn, .save-btn, .danger-btn, .ghost-btn, .menu-item, .mood-option, .calendar-day, .friend-action {
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      background: var(--surface-strong);
+      color: var(--text);
+      font-weight: 850;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      box-shadow: 0 7px 18px rgba(0,0,0,0.06);
+    }
+    .download-btn {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent-3) 35%, var(--surface-strong)), color-mix(in srgb, var(--accent) 18%, var(--surface-strong)));
+      border-color: color-mix(in srgb, var(--accent-3) 64%, var(--line-strong));
+    }
+    .hamburger {
+      width: 46px;
+      height: 46px;
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .hamburger span,
+    .hamburger span::before,
+    .hamburger span::after {
+      content: "";
+      display: block;
+      width: 20px;
+      height: 2px;
+      background: var(--text);
+      border-radius: 99px;
+      position: relative;
+    }
+    .hamburger span::before { position: absolute; top: -7px; left: 0; }
+    .hamburger span::after { position: absolute; top: 7px; left: 0; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .small-btn, .icon-btn { padding: 10px 13px; }
+    .icon-btn { width: 42px; height: 42px; padding: 0; }
+    .primary-btn, .save-btn, .danger-btn, .ghost-btn, .friend-action { padding: 12px 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .primary-btn { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent-3) 42%, var(--accent))); color: #fff; border-color: color-mix(in srgb, var(--accent) 70%, #fff); }
+    body[data-theme="dark"] .primary-btn { color: #151020; }
+    .save-btn { background: color-mix(in srgb, var(--accent-3) 20%, var(--surface-strong)); }
+    .danger-btn { background: color-mix(in srgb, var(--danger) 14%, var(--surface-strong)); }
+    .ghost-btn { background: color-mix(in srgb, var(--surface) 72%, transparent); }
+    button:hover, a.primary-btn:hover, a.save-btn:hover, .calendar-day:hover { transform: translateY(-2px); box-shadow: var(--tap-shadow); border-color: var(--accent); }
+    button:active, a:active, .calendar-day:active { transform: scale(0.96); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent); }
+    .touch-pop { animation: touchPop 0.22s ease; }
+    @keyframes touchPop { 0% { transform: scale(1); } 45% { transform: scale(0.94); box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 24%, transparent); } 100% { transform: scale(1); } }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(3px);
+    }
+    .drawer {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: min(340px, 88vw);
+      z-index: 80;
+      background: var(--surface-strong);
+      border-right: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      overflow-y: auto;
+      transform: translateX(-104%);
+      transition: transform 0.22s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .drawer-title { font-weight: 950; font-size: 20px; }
+    .profile-mini {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 14px;
+    }
+    .profile-mini h3 { margin: 0 0 8px; font-size: 20px; }
+    .profile-mini div { color: var(--muted); line-height: 1.7; font-size: 14px; }
+    .menu-list { display: grid; gap: 9px; }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+    }
+    .menu-item.active { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, var(--surface-strong)), color-mix(in srgb, var(--accent-2) 14%, var(--surface-strong))); border-color: var(--accent); }
+
+    .main {
+      width: min(1180px, calc(100% - 28px));
+      margin: 22px auto 60px;
+      min-height: calc(100vh - 104px);
+      isolation: isolate;
+    }
+    .status { margin: 12px 0; font-weight: 850; line-height: 1.55; }
+    .status.success { color: var(--good); }
+    .status.error { color: var(--danger); }
+
+    .page {
+      display: none;
+      min-height: calc(100vh - 150px);
+      animation: screenSlideIn 0.24s ease;
+    }
+    .page.active { display: block; }
+    @keyframes screenSlideIn {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .hero-card, .card, .lock-card, .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+    .hero-card {
+      padding: clamp(20px, 4vw, 34px);
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.9fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .hero-copy h1 { margin: 0 0 12px; font-size: clamp(32px, 6vw, 58px); line-height: 1.03; letter-spacing: -0.07em; }
+    .hero-copy p { margin: 0 0 18px; color: var(--muted); line-height: 1.75; font-size: 16px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .today-snapshot {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+    }
+    .metric {
+      padding: 16px;
+      border-radius: 22px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+    }
+    .metric span { display: block; color: var(--muted); font-size: 13px; font-weight: 850; margin-bottom: 8px; }
+    .metric strong { font-size: 22px; letter-spacing: -0.04em; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card { padding: 20px; }
+    .card.wide { grid-column: 1 / -1; }
+    .card h2, .card h3, .page-title { margin: 0 0 10px; letter-spacing: -0.04em; }
+    .page-title { font-size: 34px; }
+    .sub { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
+    .mini-note { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .summary-box, .notice-box {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      border-radius: 18px;
+      padding: 14px;
+      line-height: 1.65;
+    }
+    .notice-box { color: var(--muted); }
+
+    label { display: block; margin: 11px 0 6px; font-weight: 900; font-size: 14px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 15px;
+      padding: 12px 13px;
+      background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+    input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 72%, transparent); }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      padding: 18px;
+      overflow-y: auto;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--bg) 82%, rgba(0,0,0,0.20));
+      backdrop-filter: blur(10px);
+    }
+    .lock-card { width: min(900px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; }
+    .lock-head {
+      padding: 22px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 18px;
+      align-items: center;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent-2) 10%, transparent));
+    }
+    .lock-thumb { width: 120px; height: 120px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface-soft); display: grid; place-items: center; overflow: hidden; }
+    .lock-thumb img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+    .lock-head h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.05em; }
+    .lock-head p { margin: 0; color: var(--muted); line-height: 1.7; }
+    .lock-body { padding: 22px; }
+    .lock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+    .chart-wrap {
+      position: relative;
+      min-height: 300px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--surface-soft) 88%, transparent);
+      overflow: hidden;
+      padding: 12px;
+    }
+    canvas { display: block; width: 100%; height: 280px; }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); background: color-mix(in srgb, var(--calendar-empty) 88%, transparent); line-height: 1.7; }
+
+    .entry-list { display: grid; gap: 10px; margin-top: 12px; }
+    .entry-item {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      background: var(--surface-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      line-height: 1.55;
+    }
+    .entry-item strong { font-size: 15px; }
+    .entry-item span { color: var(--muted); }
+    .entry-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .tiny-btn { padding: 7px 10px; border-radius: 12px; font-size: 13px; }
+
+    .prompt-bubble {
+      display: inline-block;
+      max-width: 100%;
+      margin: 10px 0 4px;
+      padding: 11px 14px;
+      border-radius: 18px 18px 18px 6px;
+      border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--line));
+      background: color-mix(in srgb, var(--accent) 14%, var(--surface-strong));
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 14%, transparent);
+      font-weight: 850;
+      line-height: 1.55;
+    }
+    .mood-options { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+    .mood-option { min-width: 46px; padding: 10px 12px; font-size: 23px; background: var(--surface-strong); }
+    .mood-option.selected { background: color-mix(in srgb, var(--accent-2) 26%, var(--surface-strong)); border-color: var(--accent-2); }
+    .month-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin: 10px 0 12px; }
+    .month-tools > div { min-width: 220px; }
+    .mood-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    .calendar-label { text-align: center; color: var(--muted); font-size: 13px; font-weight: 900; padding: 8px 4px; }
+    .calendar-day {
+      min-height: 72px;
+      padding: 8px;
+      text-align: left;
+      background: var(--calendar-empty);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .calendar-day.empty { visibility: hidden; }
+    .calendar-day .num { font-size: 12px; color: var(--muted); font-weight: 900; }
+    .calendar-day .emoji { font-size: 24px; }
+    .calendar-day.has-entry { background: color-mix(in srgb, var(--accent) 15%, var(--surface-strong)); border-color: var(--accent); }
+
+    .gauge-shell { margin-top: 12px; }
+    .gauge-track {
+      position: relative;
+      height: 34px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(90deg, color-mix(in srgb, var(--good) 30%, var(--surface-strong)), color-mix(in srgb, var(--accent-2) 35%, var(--surface-strong)), color-mix(in srgb, var(--danger) 26%, var(--surface-strong)));
+    }
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 66%, transparent), color-mix(in srgb, var(--accent-3) 60%, transparent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 950;
+      transition: width 0.25s ease;
+      min-width: 56px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+    body[data-theme="dark"] .gauge-fill { color: #150f20; text-shadow: none; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-soft); font-weight: 850; color: var(--text); }
+
+    .check-item { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-soft); margin-top: 8px; }
+    .check-item input { width: 22px; height: 22px; accent-color: var(--accent); }
+    .video-panel { border: 1px solid var(--line); border-radius: 22px; padding: 18px; background: var(--surface-soft); }
+    .video-box { margin-top: 12px; border: 1px dashed var(--line-strong); border-radius: 18px; padding: 18px; display: grid; place-items: center; min-height: 150px; }
+
+    .theme-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .theme-card { text-align: left; min-height: 118px; padding: 16px; border-radius: 22px; }
+    .theme-card strong { display: block; margin-bottom: 8px; font-size: 18px; }
+    .theme-card p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .theme-card.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface-strong)); }
+
+    .friend-search { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+    .friend-card { border: 1px solid var(--line); background: var(--surface-soft); border-radius: 18px; padding: 13px; display: grid; gap: 8px; }
+    .friend-card h4 { margin: 0; font-size: 18px; }
+    .friend-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .friend-stats div { border: 1px solid var(--line); border-radius: 14px; padding: 9px; background: var(--surface); }
+    .friend-stats span { display: block; color: var(--muted); font-size: 12px; font-weight: 850; margin-bottom: 4px; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,0.46); backdrop-filter: blur(6px); }
+    .modal-card { width: min(460px, 100%); padding: 20px; }
+    .modal-card h3 { margin: 0 0 10px; font-size: 22px; }
+
+    .footer-note { text-align: center; color: var(--muted); padding: 30px 16px 45px; font-size: 13px; line-height: 1.6; }
+
+    @media (max-width: 900px) {
+      .hero-card, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .today-snapshot, .theme-choice, .friend-stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .brand-text { font-size: 16px; }
+      .current-screen-title { max-width: 130px; font-size: 13px; }
+      .top-actions .small-btn { display: none; }
+      .main { width: min(100% - 20px, 1180px); margin-top: 14px; }
+      .lock-head { grid-template-columns: 1fr; }
+      .lock-thumb { width: 100%; height: auto; aspect-ratio: 1 / 0.55; }
+      .lock-grid, .row, .today-snapshot, .theme-choice, .friend-search, .friend-stats { grid-template-columns: 1fr; }
+      .mood-calendar { gap: 5px; }
+      .calendar-day { min-height: 60px; padding: 6px; }
+      .calendar-day .emoji { font-size: 20px; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="lock-screen" id="signupGate">
+    <div class="lock-card">
+      <div class="lock-head">
+        <div class="lock-thumb"><img src="./GLP.png" alt="GLP health care app" onerror="this.style.display='none'" /></div>
+        <div>
+          <h2>GLP health care app</h2>
+          <p>처음 사용할 때 필요한 기본 정보만 입력하면 일기, 행복도, 몸무게 변화, BMI 상태 지수, 알림 기능을 바로 사용할 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="lock-body">
+        <div class="lock-grid">
+          <div><label>아이디</label><input type="text" id="signupId" autocomplete="username" placeholder="아이디 입력" /></div>
+          <div><label>비밀번호</label><input type="password" id="signupPw" autocomplete="new-password" placeholder="비밀번호 입력" /></div>
+          <div><label>이름/닉네임</label><input type="text" id="signupName" placeholder="앱에서 사용할 이름" /></div>
+          <div><label>나이</label><input type="number" id="signupAge" min="1" max="120" placeholder="예: 17" /></div>
+          <div><label>성별</label><select id="signupGender"><option value="">선택</option><option value="male">남자</option><option value="female">여자</option><option value="none">선택 안 함</option></select></div>
+          <div><label>키(cm)</label><input type="number" id="signupHeight" min="50" max="250" step="0.1" placeholder="예: 165" /></div>
+          <div><label>현재 몸무게(kg)</label><input type="number" id="signupWeight" min="10" max="300" step="0.1" placeholder="예: 52" /></div>
+          <div><label>목표 몸무게(kg)</label><input type="number" id="signupGoalWeight" min="10" max="300" step="0.1" placeholder="예: 50" /></div>
+        </div>
+        <button class="primary-btn" style="width:100%; margin-top:18px;" onclick="registerUser()">시작하기</button>
+        <div class="status" id="signupStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop hidden" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="sideDrawer" aria-label="기능 메뉴">
+    <div class="drawer-head">
+      <div class="drawer-title">메뉴</div>
+      <button class="icon-btn" onclick="closeDrawer()" aria-label="메뉴 닫기">✕</button>
+    </div>
+    <div class="profile-mini">
+      <h3 id="drawerUserName">사용자</h3>
+      <div>아이디 <strong id="drawerUserId">-</strong></div>
+      <div>키 <strong id="drawerHeight">-</strong> · 최근 몸무게 <strong id="drawerWeight">-</strong></div>
+      <div>BMI <strong id="drawerBmi">-</strong></div>
+    </div>
+    <div class="menu-list" id="menuList">
+      <button class="menu-item active" data-page="home" onclick="showPage('home')">🏠 홈 <span>일기·그래프</span></button>
+      <button class="menu-item" data-page="profile" onclick="showPage('profile')">👤 회원정보 <span>수정</span></button>
+      <button class="menu-item" data-page="bmi" onclick="showPage('bmi')">⚖️ BMI 상태 <span>지수</span></button>
+      <button class="menu-item" data-page="weight" onclick="showPage('weight')">📈 몸무게 기록 <span>날짜별</span></button>
+      <button class="menu-item" data-page="diet" onclick="showPage('diet')">🍽️ 식단 메모 <span>기록</span></button>
+      <button class="menu-item" data-page="checklist" onclick="showPage('checklist')">✅ 체크리스트 <span>루틴</span></button>
+      <button class="menu-item" data-page="exercise" onclick="showPage('exercise')">🏃 운동 링크 <span>영상</span></button>
+      <button class="menu-item" data-page="sleep" onclick="showPage('sleep')">😴 수면 기록 <span>생활</span></button>
+      <button class="menu-item" data-page="alarms" onclick="showPage('alarms')">🔔 알림 <span>긍정·물·약</span></button>
+      <button class="menu-item" data-page="friends" onclick="showPage('friends')">🤝 친구 <span>진행도</span></button>
+      <button class="menu-item" data-page="settings" onclick="showPage('settings')">⚙️ 설정 <span>화면 모드</span></button>
+      <button class="menu-item download-btn" onclick="downloadAppFile(); closeDrawer();">📲 앱 다운로드 <span>HTML 저장</span></button>
+    </div>
+  </aside>
+
+  <div class="app" id="appRoot">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="hamburger" onclick="openDrawer()" aria-label="기능 메뉴 열기"><span></span></button>
+        <button class="icon-btn screen-back hidden" id="screenBackBtn" onclick="goBackPage()" aria-label="이전 화면">←</button>
+        <div class="brand home-link" onclick="showPage('home')" role="button" tabindex="0" onkeydown="handleHomeIconKey(event)" aria-label="홈으로 이동" title="홈으로 이동">
+          <div class="brand-badge"><img src="./GLP.png" alt="GLP" onerror="this.style.display='none'" /></div>
+          <div class="brand-text">GLP health care app</div>
+        </div>
+        <div class="current-screen-title" id="currentScreenTitle">홈</div>
+      </div>
+      <div class="top-actions">
+        <button class="small-btn" onclick="openDiaryDateDialog()">일기 작성</button>
+        <button class="small-btn download-btn" onclick="downloadAppFile()">앱 다운로드</button>
+        <button class="small-btn" onclick="showPage('settings')">설정</button>
+        <button class="danger-btn small-btn" onclick="resetAllData()">초기화</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="status" id="globalStatus"></div>
+
+      <section class="page active" id="page-home">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <h1>오늘의 마음과 몸을 한 화면에서 정리하기</h1>
+            <p>일기, 행복도, 날씨, 몸무게 변화, BMI 상태 지수를 연결해 하루의 기록을 더 쉽게 남길 수 있습니다.</p>
+            <div class="hero-actions">
+              <button class="primary-btn" onclick="openDiaryDateDialog()">일기 작성하기</button>
+              <button class="ghost-btn" onclick="showPage('weight')">몸무게 기록하기</button>
+              <button class="ghost-btn" onclick="showPage('friends')">친구 진행도 보기</button>
+              <button class="ghost-btn download-btn" onclick="downloadAppFile()">앱 다운로드</button>
+            </div>
+            <div class="home-menu-hint" role="note">☰ <span>왼쪽 상단 <strong>줄표시</strong>를 누르면 세부 기능을 확인할 수 있습니다.</span></div>
+          </div>
+          <div class="today-snapshot">
+            <div class="metric"><span>최근 행복도</span><strong id="metricMood">-</strong></div>
+            <div class="metric"><span>최근 몸무게</span><strong id="metricWeight">-</strong></div>
+            <div class="metric"><span>BMI 상태 지수</span><strong id="metricBmiScore">-</strong></div>
+            <div class="metric"><span>목표 진행도</span><strong id="metricGoal">-</strong></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>일기 작성</h2>
+            <p class="sub">날짜를 고르면 질문 말풍선이 무작위로 나타납니다.</p>
+            <div class="prompt-bubble" id="diaryPromptBubble">오늘은 어떤 기쁜 일이 있었나요?</div>
+            <div id="diaryEditor" class="hidden">
+              <div class="row">
+                <div><label>날짜</label><input type="date" id="diaryDate" /></div>
+                <div><label>행복 점수 (1~10)</label><input type="number" id="diaryMoodScore" min="1" max="10" placeholder="예: 8" /></div>
+              </div>
+              <label>일기 제목</label><input type="text" id="diaryTitle" placeholder="예: 생각보다 괜찮았던 하루" />
+              <label>오늘의 기분</label>
+              <div class="mood-options" id="moodOptions">
+                <button class="mood-option" type="button" onclick="selectMood('😄', this)">😄</button>
+                <button class="mood-option" type="button" onclick="selectMood('😊', this)">😊</button>
+                <button class="mood-option" type="button" onclick="selectMood('😐', this)">😐</button>
+                <button class="mood-option" type="button" onclick="selectMood('😢', this)">😢</button>
+                <button class="mood-option" type="button" onclick="selectMood('😴', this)">😴</button>
+                <button class="mood-option" type="button" onclick="selectMood('😤', this)">😤</button>
+                <button class="mood-option" type="button" onclick="selectMood('🤔', this)">🤔</button>
+              </div>
+              <div class="row">
+                <div><label>날씨</label><input type="text" id="diaryWeather" placeholder="예: 맑음, 흐림, 비" /></div>
+                <div><label>몸무게(kg)</label><input type="number" id="diaryWeight" step="0.1" placeholder="선택 입력" /></div>
+              </div>
+              <label>키(cm)</label><input type="number" id="diaryHeight" step="0.1" placeholder="변화가 있으면 입력" />
+              <label>오늘 있었던 일</label><textarea id="diaryContent" placeholder="하루를 자유롭게 적어보세요."></textarea>
+              <label>후회되는 점 / 반성할 점</label><textarea id="diaryReflection" placeholder="다음에는 어떻게 해보고 싶은지 적어보세요."></textarea>
+              <div class="button-row">
+                <button class="save-btn" onclick="saveDiaryEntry()">일기 저장</button>
+                <button class="ghost-btn" onclick="newDiaryPrompt()">질문 바꾸기</button>
+              </div>
+              <div class="status" id="diaryStatus"></div>
+            </div>
+            <div id="diaryStartBox" class="summary-box">
+              날짜를 선택해 일기를 작성하거나, 아래 행복도 달력에서 날짜를 눌러 기록을 확인할 수 있습니다.
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>행복도 달력</h2>
+            <p class="sub">월별로 기분 이모티콘을 한눈에 확인합니다. 날짜를 누르면 해당 날짜의 일기를 열 수 있습니다.</p>
+            <div class="month-tools">
+              <div><label>월 선택</label><input type="month" id="monthPicker" onchange="renderMoodCalendar()" /></div>
+              <button class="ghost-btn" onclick="setMonthToToday()">이번 달</button>
+            </div>
+            <div class="mood-calendar" id="moodCalendar"></div>
+          </div>
+
+          <div class="card wide">
+            <h2>몸무게 변화 그래프</h2>
+            <p class="sub">날짜별 기록이 두 개 이상이면 변화선이 표시됩니다. 일기에 몸무게를 넣어도 같은 날짜 기록으로 반영됩니다.</p>
+            <div class="chart-wrap">
+              <canvas id="weightChart" aria-label="날짜별 몸무게 변화 그래프"></canvas>
+              <div class="chart-empty" id="weightChartEmpty">그래프를 보려면 몸무게 기록을 두 개 이상 저장해주세요.</div>
+            </div>
+          </div>
+
+          <div class="card wide">
+            <h2>최근 일기</h2>
+            <div class="entry-list" id="diaryList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-profile">
+        <h2 class="page-title">회원정보</h2>
+        <p class="sub">가입 정보는 단순하게 유지하고, 건강 정보는 최근 기록과 함께 자동으로 계산에 반영됩니다.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>기본 정보</h3>
+            <label>아이디</label><input type="text" id="profileId" />
+            <label>비밀번호</label><input type="password" id="profilePw" />
+            <label>이름/닉네임</label><input type="text" id="profileName" />
+            <label>나이</label><input type="number" id="profileAge" min="1" max="120" />
+            <label>성별</label><select id="profileGender"><option value="">선택</option><option value="male">남자</option><option value="female">여자</option><option value="none">선택 안 함</option></select>
+            <button class="save-btn" onclick="saveBasicProfile()">저장</button>
+            <div class="status" id="profileBasicStatus"></div>
+          </div>
+          <div class="card">
+            <h3>건강 정보</h3>
+            <label>키(cm)</label><input type="number" id="profileHeight" step="0.1" />
+            <label>현재 몸무게(kg)</label><input type="number" id="profileWeight" step="0.1" />
+            <label>목표 몸무게(kg)</label><input type="number" id="profileGoalWeight" step="0.1" />
+            <button class="save-btn" onclick="saveHealthProfile()">저장</button>
+            <div class="status" id="profileHealthStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-bmi">
+        <h2 class="page-title">BMI 상태 지수</h2>
+        <p class="sub">최근 날짜의 키와 몸무게 기록을 우선 사용해 매일 새 기준으로 계산합니다.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>현재 계산 결과</h3>
+            <div class="summary-box" id="bmiResultBox">키와 몸무게를 입력하면 계산됩니다.</div>
+            <div class="gauge-shell">
+              <div class="gauge-track"><div class="gauge-fill" id="bmiGauge">0점</div></div>
+            </div>
+            <div class="pill-row" id="bmiPills"></div>
+            <div class="notice-box" style="margin-top:12px;">BMI 상태 지수는 BMI 20.6을 100점 기준으로 둔 참고 지수입니다. 예를 들어 180cm, 100kg은 BMI 약 30.9로 계산되어 약 150점으로 표시됩니다.</div>
+          </div>
+          <div class="card">
+            <h3>빠른 기록</h3>
+            <label>날짜</label><input type="date" id="quickBodyDate" />
+            <div class="row">
+              <div><label>키(cm)</label><input type="number" id="quickHeightInput" step="0.1" placeholder="예: 180" /></div>
+              <div><label>몸무게(kg)</label><input type="number" id="quickWeightInput" step="0.1" placeholder="예: 100" /></div>
+            </div>
+            <button class="save-btn" onclick="saveQuickBodyRecord()">기록하고 계산하기</button>
+            <div class="status" id="quickBodyStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-weight">
+        <h2 class="page-title">몸무게 기록</h2>
+        <p class="sub">날짜별 몸무게와 키를 저장하면 BMI 계산과 홈 그래프에 함께 반영됩니다.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>기록 추가</h3>
+            <label>날짜</label><input type="date" id="weightDate" />
+            <div class="row">
+              <div><label>키(cm)</label><input type="number" id="weightHeight" step="0.1" placeholder="선택 입력" /></div>
+              <div><label>몸무게(kg)</label><input type="number" id="weightValue" step="0.1" placeholder="예: 52.4" /></div>
+            </div>
+            <label>메모</label><input type="text" id="weightNote" placeholder="예: 운동 후, 저녁 식사 전" />
+            <button class="save-btn" onclick="addWeightEntry()">기록 저장</button>
+            <div class="status" id="weightEntryStatus"></div>
+          </div>
+          <div class="card">
+            <h3>저장된 기록</h3>
+            <div class="entry-list" id="weightHistory"></div>
+          </div>
+          <div class="card wide">
+            <h3>날짜별 변화</h3>
+            <div class="chart-wrap">
+              <canvas id="weightChartLarge" aria-label="몸무게 변화 상세 그래프"></canvas>
+              <div class="chart-empty" id="weightChartLargeEmpty">그래프를 보려면 몸무게 기록을 두 개 이상 저장해주세요.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-diet">
+        <h2 class="page-title">식단 메모</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>오늘의 균형 식단 예시</h3>
+            <div class="summary-box"><strong>아침</strong> 우유/두유, 삶은 달걀, 과일, 통밀빵<br><strong>점심</strong> 밥, 단백질 반찬, 채소 반찬, 과일 조금<br><strong>저녁</strong> 두부/닭가슴살, 현미밥, 샐러드, 따뜻한 국<br><strong>간식</strong> 견과류, 요거트, 바나나</div>
+          </div>
+          <div class="card">
+            <h3>나만의 식단 기록</h3>
+            <label>오늘 먹은 것</label><textarea id="dietMemo" placeholder="아침/점심/저녁/간식을 기록하세요."></textarea>
+            <button class="save-btn" onclick="saveDietMemo()">저장</button>
+            <div class="status" id="dietStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-checklist">
+        <h2 class="page-title">체크리스트</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>오늘의 기본 체크</h3>
+            <div id="defaultChecklist"></div>
+            <button class="save-btn" onclick="saveChecklistState()">체크 상태 저장</button>
+            <div class="status" id="checklistStatus"></div>
+          </div>
+          <div class="card">
+            <h3>직접 추가</h3>
+            <label>새 항목</label><input type="text" id="customChecklistInput" placeholder="예: 스트레칭 10분" />
+            <button class="save-btn" onclick="addCustomChecklist()">항목 추가</button>
+            <div id="customChecklist" class="entry-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-exercise">
+        <h2 class="page-title">운동 링크</h2>
+        <div class="video-panel" onclick="openExerciseLink()" role="button" tabindex="0" onkeydown="handleExerciseCardKey(event)">
+          <h3>오늘의 운동 영상</h3>
+          <p class="sub">영역을 누르면 지정된 운동 영상이 새 탭에서 열립니다.</p>
+          <div class="video-box"><a class="primary-btn" href="https://www.youtube.com/watch?si=5xPyk9ugzvXLlEqu&v=uOpy22xDj3E&feature=youtu.be" target="_blank" rel="noopener noreferrer">운동 영상 열기</a></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-sleep">
+        <h2 class="page-title">수면 기록</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>수면/기상 기록</h3>
+            <label>날짜</label><input type="date" id="sleepDate" />
+            <div class="row"><div><label>잠든 시간</label><input type="time" id="sleepTime" /></div><div><label>기상 시간</label><input type="time" id="wakeTime" /></div></div>
+            <button class="save-btn" onclick="saveSleepEntry()">저장</button>
+            <div class="status" id="sleepStatus"></div>
+          </div>
+          <div class="card"><h3>기록 목록</h3><div class="entry-list" id="sleepHistory"></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-alarms">
+        <h2 class="page-title">알림</h2>
+        <p class="sub">브라우저 알림은 페이지가 열려 있을 때 가장 안정적으로 작동합니다.</p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>긍정 알림</h3>
+            <label>알림 시간</label><input type="time" id="positiveAlarmTime" />
+            <div class="button-row"><button class="save-btn" onclick="savePositiveAlarm()">저장</button><button class="ghost-btn" onclick="togglePositiveAlarm(false)">끄기</button></div>
+            <div class="summary-box" id="positiveMessageBox">오늘도 천천히 나아가고 있다.</div>
+            <button class="ghost-btn" style="margin-top:10px;" onclick="changePositiveMessage()">문장 바꾸기</button>
+            <div class="status" id="positiveAlarmStatus"></div>
+          </div>
+          <div class="card">
+            <h3>물 마시기 알림</h3>
+            <label>몇 분마다</label><input type="number" id="waterInterval" placeholder="예: 60" />
+            <div class="row"><div><label>시작</label><input type="time" id="waterStartTime" /></div><div><label>종료</label><input type="time" id="waterEndTime" /></div></div>
+            <div class="button-row"><button class="save-btn" onclick="saveWaterReminder()">저장</button><button class="ghost-btn" onclick="toggleWaterReminder(false)">끄기</button></div>
+            <div class="summary-box" id="waterAlarmBox">아직 설정된 물 알림이 없습니다.</div>
+            <div class="status" id="waterAlarmStatus"></div>
+          </div>
+          <div class="card">
+            <h3>약 복용 알림</h3>
+            <label>약 이름</label><input type="text" id="medicineName" placeholder="예: 비타민" />
+            <label>복용 시간</label><input type="time" id="medicineAlarmTime" />
+            <div class="button-row"><button class="save-btn" onclick="saveMedicineAlarm()">저장</button><button class="ghost-btn" onclick="toggleMedicineAlarm(false)">끄기</button></div>
+            <div class="summary-box" id="medicineAlarmBox">아직 설정된 약 알림이 없습니다.</div>
+            <div class="status" id="medicineAlarmStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-friends">
+        <h2 class="page-title">친구</h2>
+        <p class="sub">닉네임으로 친구를 검색하고, 수락된 친구와 어제의 기분 및 목표 진행도를 확인합니다.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>친구 검색</h3>
+            <div class="friend-search">
+              <div><label>친구 닉네임</label><input type="text" id="friendSearchInput" placeholder="예: 하늘" /></div>
+              <button class="save-btn" onclick="searchFriend()">검색</button>
+            </div>
+            <div class="entry-list" id="friendSearchResult"></div>
+            <div class="notice-box" style="margin-top:12px;">실제 서로 다른 휴대폰 사이의 친구 수락과 동기화는 서버 저장소가 연결되어야 완성됩니다. 이 화면은 단일 HTML 파일에서 동작하는 저장 구조에 맞춰 구현되어 있습니다.</div>
+          </div>
+          <div class="card">
+            <h3>받은 요청</h3>
+            <div class="entry-list" id="receivedRequests"></div>
+            <button class="ghost-btn" onclick="createDemoIncomingRequest()">테스트 요청 만들기</button>
+          </div>
+          <div class="card wide">
+            <h3>친구 진행도</h3>
+            <div class="entry-list" id="friendProgressList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <h2 class="page-title">설정</h2>
+        <p class="sub">화면 모드는 언제든지 바꿀 수 있습니다. 두 모드 모두 글자가 배경에 묻히지 않도록 대비를 높였습니다.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>화면 모드</h3>
+            <div class="theme-choice">
+              <button class="theme-card" id="themeDarkCard" onclick="setTheme('dark')"><strong>다크 모드</strong><p>남색과 보라색 배경, 밝은 글자, 부드러운 포인트.</p></button>
+              <button class="theme-card" id="themeLightCard" onclick="setTheme('light')"><strong>화이트 모드</strong><p>따뜻한 흰색 배경, 진한 글자, 보라색 포인트.</p></button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>알림 권한</h3>
+            <p class="sub">알림 기능을 쓰려면 브라우저 알림 권한이 필요합니다.</p>
+            <button class="save-btn" onclick="requestNotificationPermission('settingsStatus')">알림 허용하기</button>
+            <div class="status" id="settingsStatus"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="footer-note">기록은 현재 브라우저의 localStorage에 저장됩니다. 건강 관련 수치는 참고용이며, 몸 상태가 걱정될 때는 보호자나 전문가와 상의하는 것이 좋습니다.</div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="diaryDateModal">
+    <div class="modal-card">
+      <h3>어느 날짜에 대해 일기를 작성할까요?</h3>
+      <p class="sub">선택한 날짜의 기존 기록이 있으면 불러옵니다.</p>
+      <label>날짜 선택</label><input type="date" id="diaryPickDate" />
+      <div class="button-row">
+        <button class="primary-btn" onclick="startDiaryFromModal()">작성 시작</button>
+        <button class="ghost-btn" onclick="closeDiaryDateDialog()">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_IMAGE = './GLP.png';
+    const STORAGE_KEY = 'glp_health_care_app_v4';
+    const EXERCISE_URL = 'https://www.youtube.com/watch?si=5xPyk9ugzvXLlEqu&v=uOpy22xDj3E&feature=youtu.be';
+
+    const defaultAppData = {
+      appVersion: 5,
+      registered: false,
+      theme: 'light',
+      profile: { userId: '', password: '', name: '', age: '', gender: '', height: '', weight: '', goalWeight: '' },
+      dietMemo: '',
+      weightEntries: [],
+      diaryEntries: [],
+      selectedMood: '',
+      activeDiaryPrompt: '',
+      checklistDefaults: [
+        { text: '물 한 컵 마시기', checked: false },
+        { text: '운동 30분 하기', checked: false }
+      ],
+      checklistCustom: [],
+      sleepEntries: [],
+      positiveAlarm: { time: '', enabled: false, lastNotified: '' },
+      medicineAlarm: { name: '', time: '', enabled: false, lastNotified: '' },
+      waterReminder: { interval: '', startTime: '', endTime: '', enabled: false, lastNotified: '' },
+      friends: { sentRequests: [], receivedRequests: [], accepted: [] },
+      messageIndex: 0
+    };
+
+    const diaryPrompts = [
+      '오늘은 어떤 기쁜 일이 있었나요?',
+      '오늘 가장 후회되는 순간은 무엇이었나요?',
+      '오늘 나를 조금이라도 웃게 만든 것은 무엇인가요?',
+      '오늘 몸이 보내준 신호 중 기억나는 것이 있나요?',
+      '오늘 내가 잘한 선택 하나는 무엇인가요?',
+      '내일의 나에게 꼭 해주고 싶은 말은 무엇인가요?',
+      '오늘 가장 고마웠던 사람이나 장면은 무엇인가요?',
+      '오늘 스트레스를 받은 이유는 무엇이었나요?',
+      '오늘 먹은 것 중 몸에 좋았다고 느낀 것은 무엇인가요?',
+      '오늘 움직임이나 운동은 내 기분에 어떤 영향을 줬나요?',
+      '오늘 마음이 무거웠던 순간은 언제였나요?',
+      '오늘의 날씨가 내 기분에 어떤 영향을 줬나요?',
+      '오늘 친구나 가족과 나눈 말 중 기억나는 것은 무엇인가요?',
+      '오늘 내가 참 잘 버텼다고 느낀 순간은 무엇인가요?',
+      '오늘 내가 바꾸고 싶은 습관은 무엇인가요?',
+      '오늘 가장 집중이 잘 되었던 순간은 언제였나요?',
+      '오늘 가장 집중이 흐트러졌던 이유는 무엇인가요?',
+      '오늘 나에게 필요했던 휴식은 어떤 모습이었나요?',
+      '오늘의 몸무게나 컨디션 변화에서 느낀 점은 무엇인가요?',
+      '오늘 내가 나를 너무 몰아붙인 부분이 있었나요?',
+      '오늘 작은 성취 하나를 적는다면 무엇인가요?',
+      '오늘 나에게 다정했던 순간은 언제였나요?',
+      '오늘 누군가에게 미안했던 일이 있었나요?',
+      '오늘 다시 해보고 싶은 장면은 무엇인가요?',
+      '오늘 나의 에너지는 아침, 점심, 저녁 중 언제 가장 좋았나요?',
+      '오늘 가장 기억에 남는 감정은 무엇인가요?',
+      '오늘 나를 방해한 생각은 무엇이었나요?',
+      '오늘의 기록을 한 단어로 표현하면 무엇인가요?',
+      '내일 더 편안한 하루를 위해 준비할 수 있는 것은 무엇인가요?',
+      '오늘 하루를 10점 만점으로 표현한다면 그 이유는 무엇인가요?'
+    ];
+
+    const positiveMessages = [
+      '오늘도 천천히, 하지만 확실하게 나아가고 있다.',
+      '작은 기록 하나가 나를 더 잘 이해하게 만든다.',
+      '완벽하지 않아도 꾸준하면 충분하다.',
+      '지금의 선택이 내일의 편안함을 만든다.',
+      '쉬어도 괜찮다. 다시 시작하면 된다.',
+      '오늘 나를 챙긴 시간은 절대 헛되지 않다.',
+      '몸과 마음은 같이 돌볼수록 안정된다.',
+      '한 가지라도 해냈다면 분명한 진전이다.',
+      '나는 내 속도대로 건강한 습관을 만들고 있다.',
+      '오늘의 나도 충분히 가치 있다.'
+    ];
+
+    const demoFriendDirectory = [
+      { nickname: '하늘', yesterdayMood: '😊 8/10', goalProgress: 72, yesterdayWeight: '55.2kg' },
+      { nickname: '초록', yesterdayMood: '😄 9/10', goalProgress: 84, yesterdayWeight: '61.0kg' },
+      { nickname: '민달팽친구', yesterdayMood: '😐 6/10', goalProgress: 48, yesterdayWeight: '49.6kg' }
+    ];
+
+    let appData = JSON.parse(JSON.stringify(defaultAppData));
+    let reminderTimer = null;
+    let currentPageName = 'home';
+    const PAGE_TITLES = {
+      home: '홈',
+      profile: '회원정보',
+      bmi: 'BMI 상태',
+      weight: '몸무게 기록',
+      diet: '식단 메모',
+      checklist: '체크리스트',
+      exercise: '운동 링크',
+      sleep: '수면 기록',
+      alarms: '알림',
+      friends: '친구',
+      settings: '설정'
+    };
+
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function todayString() { return new Date().toISOString().split('T')[0]; }
+    function monthString(date = new Date()) { return date.toISOString().slice(0, 7); }
+    function safeNumber(value) { const n = parseFloat(value); return Number.isFinite(n) ? n : null; }
+    function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    }
+
+    function mergeData(saved) {
+      const merged = { ...deepClone(defaultAppData), ...(saved || {}) };
+      merged.profile = { ...defaultAppData.profile, ...(saved && saved.profile ? saved.profile : {}) };
+      merged.positiveAlarm = { ...defaultAppData.positiveAlarm, ...(saved && saved.positiveAlarm ? saved.positiveAlarm : {}) };
+      merged.medicineAlarm = { ...defaultAppData.medicineAlarm, ...(saved && saved.medicineAlarm ? saved.medicineAlarm : {}) };
+      merged.waterReminder = { ...defaultAppData.waterReminder, ...(saved && saved.waterReminder ? saved.waterReminder : {}) };
+      merged.friends = { ...defaultAppData.friends, ...(saved && saved.friends ? saved.friends : {}) };
+      merged.weightEntries = Array.isArray(merged.weightEntries) ? merged.weightEntries : [];
+      merged.diaryEntries = Array.isArray(merged.diaryEntries) ? merged.diaryEntries : [];
+      merged.checklistDefaults = Array.isArray(merged.checklistDefaults) && merged.checklistDefaults.length ? merged.checklistDefaults : deepClone(defaultAppData.checklistDefaults);
+      merged.checklistCustom = Array.isArray(merged.checklistCustom) ? merged.checklistCustom : [];
+      merged.sleepEntries = Array.isArray(merged.sleepEntries) ? merged.sleepEntries : [];
+      merged.friends.sentRequests = Array.isArray(merged.friends.sentRequests) ? merged.friends.sentRequests : [];
+      merged.friends.receivedRequests = Array.isArray(merged.friends.receivedRequests) ? merged.friends.receivedRequests : [];
+      merged.friends.accepted = Array.isArray(merged.friends.accepted) ? merged.friends.accepted : [];
+      if (!saved || saved.appVersion !== 5) merged.theme = 'light';
+      merged.appVersion = 5;
+      return merged;
+    }
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        appData = saved ? mergeData(JSON.parse(saved)) : deepClone(defaultAppData);
+      } catch (error) {
+        console.error(error);
+        appData = deepClone(defaultAppData);
+      }
+    }
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+    function setStatus(id, message, success = true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = message;
+      el.className = success ? 'status success' : 'status error';
+    }
+
+    function setTheme(theme) {
+      appData.theme = theme === 'light' ? 'light' : 'dark';
+      document.body.dataset.theme = appData.theme;
+      saveData();
+      renderThemeCards();
+      renderWeightChart();
+      renderWeightChartLarge();
+    }
+    function renderThemeCards() {
+      const dark = document.getElementById('themeDarkCard');
+      const light = document.getElementById('themeLightCard');
+      if (dark) dark.classList.toggle('selected', appData.theme === 'dark');
+      if (light) light.classList.toggle('selected', appData.theme === 'light');
+    }
+
+    function downloadAppFile() {
+      try {
+        const fileName = 'GLP_health_care_app.html';
+        const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        setStatus('globalStatus', '다운로드가 시작되었습니다. 휴대폰에서는 다운로드 폴더나 파일 앱에서 확인할 수 있습니다.');
+      } catch (error) {
+        console.error(error);
+        setStatus('globalStatus', '다운로드를 시작하지 못했습니다. 브라우저 메뉴에서 공유 또는 저장을 사용해주세요.', false);
+      }
+    }
+
+    function openDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('sideDrawer').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('sideDrawer').classList.remove('open');
+    }
+    function handleHomeIconKey(event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        showPage('home');
+      }
+    }
+
+    function normalizePageName(pageName) {
+      return PAGE_TITLES[pageName] ? pageName : 'home';
+    }
+
+    function setScreenChrome(pageName) {
+      const title = PAGE_TITLES[pageName] || '홈';
+      const titleEl = document.getElementById('currentScreenTitle');
+      const backBtn = document.getElementById('screenBackBtn');
+      document.body.dataset.currentPage = pageName;
+      if (titleEl) titleEl.textContent = title;
+      if (backBtn) backBtn.classList.toggle('hidden', pageName === 'home');
+      document.title = pageName === 'home' ? 'GLP health care app' : 'GLP health care app · ' + title;
+    }
+
+    function showPage(pageName, options = {}) {
+      pageName = normalizePageName(pageName);
+      document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+      const target = document.getElementById('page-' + pageName);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.menu-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageName));
+      currentPageName = pageName;
+      setScreenChrome(pageName);
+      closeDrawer();
+
+      const nextHash = '#' + pageName;
+      if (!options.skipHistory && window.location.hash !== nextHash) {
+        if (options.replaceHistory) history.replaceState({ page: pageName }, '', nextHash);
+        else history.pushState({ page: pageName }, '', nextHash);
+      }
+
+      window.scrollTo({ top: 0, behavior: options.instant ? 'auto' : 'smooth' });
+      setTimeout(() => { renderWeightChart(); renderWeightChartLarge(); }, 80);
+    }
+
+    function goBackPage() {
+      if (history.length > 1 && currentPageName !== 'home') {
+        history.back();
+      } else {
+        showPage('home');
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      const pageFromHash = normalizePageName(window.location.hash.replace('#', ''));
+      showPage(pageFromHash, { skipHistory: true, instant: true });
+    });
+
+    function validateProfile(profile, statusId) {
+      const required = ['userId', 'password', 'name', 'age', 'gender', 'height', 'weight', 'goalWeight'];
+      if (required.some(key => !String(profile[key] || '').trim())) {
+        setStatus(statusId, '필수 정보를 모두 입력해주세요.', false);
+        return false;
+      }
+      const age = safeNumber(profile.age), height = safeNumber(profile.height), weight = safeNumber(profile.weight), goalWeight = safeNumber(profile.goalWeight);
+      if (!age || age < 1 || age > 120) { setStatus(statusId, '나이를 올바르게 입력해주세요.', false); return false; }
+      if (!height || height < 50 || height > 250) { setStatus(statusId, '키는 cm 단위로 올바르게 입력해주세요.', false); return false; }
+      if (!weight || weight < 10 || weight > 300) { setStatus(statusId, '몸무게를 kg 단위로 올바르게 입력해주세요.', false); return false; }
+      if (!goalWeight || goalWeight < 10 || goalWeight > 300) { setStatus(statusId, '목표 몸무게를 kg 단위로 올바르게 입력해주세요.', false); return false; }
+      return true;
+    }
+
+    function registerUser() {
+      const profile = {
+        userId: document.getElementById('signupId').value.trim(),
+        password: document.getElementById('signupPw').value.trim(),
+        name: document.getElementById('signupName').value.trim(),
+        age: document.getElementById('signupAge').value.trim(),
+        gender: document.getElementById('signupGender').value,
+        height: document.getElementById('signupHeight').value.trim(),
+        weight: document.getElementById('signupWeight').value.trim(),
+        goalWeight: document.getElementById('signupGoalWeight').value.trim()
+      };
+      if (!validateProfile(profile, 'signupStatus')) return;
+      appData.profile = profile;
+      appData.registered = true;
+      upsertWeightEntry(todayString(), profile.height, profile.weight, '가입 시 입력');
+      saveData();
+      renderAll();
+      document.getElementById('signupGate').classList.add('hidden');
+      showPage('home');
+    }
+
+    function fillProfileInputs() {
+      const ids = {
+        profileId: appData.profile.userId,
+        profilePw: appData.profile.password,
+        profileName: appData.profile.name,
+        profileAge: appData.profile.age,
+        profileGender: appData.profile.gender,
+        profileHeight: appData.profile.height,
+        profileWeight: appData.profile.weight,
+        profileGoalWeight: appData.profile.goalWeight,
+        dietMemo: appData.dietMemo,
+        positiveAlarmTime: appData.positiveAlarm.time,
+        medicineName: appData.medicineAlarm.name,
+        medicineAlarmTime: appData.medicineAlarm.time,
+        waterInterval: appData.waterReminder.interval,
+        waterStartTime: appData.waterReminder.startTime,
+        waterEndTime: appData.waterReminder.endTime
+      };
+      Object.entries(ids).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value || ''; });
+    }
+
+    function saveBasicProfile() {
+      appData.profile.userId = document.getElementById('profileId').value.trim();
+      appData.profile.password = document.getElementById('profilePw').value.trim();
+      appData.profile.name = document.getElementById('profileName').value.trim();
+      appData.profile.age = document.getElementById('profileAge').value.trim();
+      appData.profile.gender = document.getElementById('profileGender').value;
+      if (!appData.profile.userId || !appData.profile.password || !appData.profile.name || !appData.profile.age || !appData.profile.gender) {
+        setStatus('profileBasicStatus', '기본 정보를 모두 입력해주세요.', false);
+        return;
+      }
+      saveData();
+      renderAll();
+      setStatus('profileBasicStatus', '저장되었습니다.');
+    }
+
+    function saveHealthProfile() {
+      const height = document.getElementById('profileHeight').value.trim();
+      const weight = document.getElementById('profileWeight').value.trim();
+      const goalWeight = document.getElementById('profileGoalWeight').value.trim();
+      const h = safeNumber(height), w = safeNumber(weight), g = safeNumber(goalWeight);
+      if (!h || h < 50 || h > 250 || !w || w < 10 || w > 300 || !g || g < 10 || g > 300) {
+        setStatus('profileHealthStatus', '키, 몸무게, 목표 몸무게를 올바르게 입력해주세요.', false);
+        return;
+      }
+      appData.profile.height = height;
+      appData.profile.weight = weight;
+      appData.profile.goalWeight = goalWeight;
+      upsertWeightEntry(todayString(), height, weight, '회원정보 수정');
+      saveData();
+      renderAll();
+      setStatus('profileHealthStatus', '저장되었습니다.');
+    }
+
+    function getSortedWeightEntries() {
+      return appData.weightEntries
+        .map(entry => ({ date: entry.date, height: safeNumber(entry.height), weight: safeNumber(entry.weight), note: entry.note || '' }))
+        .filter(entry => entry.date && entry.weight)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    }
+    function getLatestBodyRecord() {
+      const entries = getSortedWeightEntries();
+      const latest = entries.length ? entries[entries.length - 1] : null;
+      return {
+        date: latest ? latest.date : todayString(),
+        height: latest && latest.height ? latest.height : safeNumber(appData.profile.height),
+        weight: latest && latest.weight ? latest.weight : safeNumber(appData.profile.weight)
+      };
+    }
+    function upsertWeightEntry(date, height, weight, note = '') {
+      const w = safeNumber(weight);
+      const h = safeNumber(height) || safeNumber(appData.profile.height);
+      if (!date || !w) return;
+      const found = appData.weightEntries.find(entry => entry.date === date);
+      if (found) {
+        found.weight = String(w);
+        found.height = h ? String(h) : found.height;
+        found.note = note || found.note || '';
+      } else {
+        appData.weightEntries.push({ date, height: h ? String(h) : '', weight: String(w), note });
+      }
+      appData.profile.weight = String(w);
+      if (h) appData.profile.height = String(h);
+    }
+
+    function calculateBmiStatus() {
+      const record = getLatestBodyRecord();
+      const height = record.height;
+      const weight = record.weight;
+      if (!height || !weight) return { ok: false, detail: '키와 몸무게를 입력하면 BMI와 상태 지수를 계산합니다.' };
+      const heightM = height / 100;
+      const bmi = weight / (heightM * heightM);
+      const score = Math.round((bmi / 20.6) * 100);
+      let category = '보통 범위 참고';
+      if (bmi < 18.5) category = '낮은 BMI 범위 참고';
+      else if (bmi >= 35) category = '매우 높은 BMI 범위 참고';
+      else if (bmi >= 30) category = '높은 BMI 범위 참고';
+      else if (bmi >= 25) category = '관리 필요 범위 참고';
+      else if (bmi >= 23) category = '주의 범위 참고';
+      const gaugePercent = clamp((score / 200) * 100, 0, 100);
+      return { ok: true, date: record.date, height, weight, bmi, score, category, gaugePercent };
+    }
+
+    function calculateGoalProgress() {
+      const current = getLatestBodyRecord().weight;
+      const goal = safeNumber(appData.profile.goalWeight);
+      if (!current || !goal) return { percent: 0, text: '-' };
+      const diff = Math.abs(current - goal);
+      const startDiff = Math.max(1, Math.abs(safeNumber(appData.profile.weight) - goal) || diff || 1);
+      const percent = clamp(Math.round(100 - (diff / Math.max(startDiff, diff, 1)) * 100), 0, 100);
+      return { percent: diff === 0 ? 100 : percent, text: Math.abs(current - goal).toFixed(1) + 'kg 차이' };
+    }
+
+    function renderBmi() {
+      const result = calculateBmiStatus();
+      const box = document.getElementById('bmiResultBox');
+      const gauge = document.getElementById('bmiGauge');
+      const pills = document.getElementById('bmiPills');
+      if (!result.ok) {
+        if (box) box.textContent = result.detail;
+        if (gauge) { gauge.style.width = '0%'; gauge.textContent = '0점'; }
+        if (pills) pills.innerHTML = '';
+        return;
+      }
+      if (box) {
+        box.innerHTML = '<strong>' + result.date + ' 기준</strong><br>BMI ' + result.bmi.toFixed(1) + ' · BMI 상태 지수 ' + result.score + '점<br><span class="mini-note">' + result.category + '</span>';
+      }
+      if (gauge) {
+        gauge.style.width = result.gaugePercent + '%';
+        gauge.textContent = result.score + '점';
+      }
+      if (pills) {
+        pills.innerHTML = '<span class="pill">키 ' + result.height.toFixed(1) + 'cm</span><span class="pill">몸무게 ' + result.weight.toFixed(1) + 'kg</span><span class="pill">' + result.category + '</span>';
+      }
+    }
+
+    function renderDashboardMetrics() {
+      const recentDiary = [...appData.diaryEntries].sort((a, b) => b.date.localeCompare(a.date))[0];
+      const latestBody = getLatestBodyRecord();
+      const bmi = calculateBmiStatus();
+      const goal = calculateGoalProgress();
+      document.getElementById('metricMood').textContent = recentDiary ? recentDiary.emoji + ' ' + recentDiary.moodScore + '/10' : '-';
+      document.getElementById('metricWeight').textContent = latestBody.weight ? latestBody.weight.toFixed(1) + 'kg' : '-';
+      document.getElementById('metricBmiScore').textContent = bmi.ok ? bmi.score + '점' : '-';
+      document.getElementById('metricGoal').textContent = goal.text;
+    }
+
+    function saveQuickBodyRecord() {
+      const date = document.getElementById('quickBodyDate').value || todayString();
+      const height = document.getElementById('quickHeightInput').value.trim() || appData.profile.height;
+      const weight = document.getElementById('quickWeightInput').value.trim();
+      if (!safeNumber(height) || !safeNumber(weight)) { setStatus('quickBodyStatus', '키와 몸무게를 올바르게 입력해주세요.', false); return; }
+      upsertWeightEntry(date, height, weight, '빠른 BMI 기록');
+      saveData();
+      renderAll();
+      setStatus('quickBodyStatus', '기록되었습니다.');
+    }
+
+    function addWeightEntry() {
+      const date = document.getElementById('weightDate').value || todayString();
+      const height = document.getElementById('weightHeight').value.trim() || appData.profile.height;
+      const weight = document.getElementById('weightValue').value.trim();
+      const note = document.getElementById('weightNote').value.trim();
+      if (!safeNumber(weight)) { setStatus('weightEntryStatus', '몸무게를 올바르게 입력해주세요.', false); return; }
+      upsertWeightEntry(date, height, weight, note);
+      saveData();
+      renderAll();
+      document.getElementById('weightValue').value = '';
+      document.getElementById('weightNote').value = '';
+      setStatus('weightEntryStatus', '기록되었습니다.');
+    }
+
+    function renderWeightHistory() {
+      const box = document.getElementById('weightHistory');
+      if (!box) return;
+      const entries = [...getSortedWeightEntries()].reverse();
+      box.innerHTML = entries.length ? '' : '<div class="mini-note">아직 저장된 기록이 없습니다.</div>';
+      entries.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = '<strong>' + entry.date + '</strong><span>' + entry.weight.toFixed(1) + 'kg' + (entry.height ? ' · ' + entry.height.toFixed(1) + 'cm' : '') + (entry.note ? ' · ' + escapeHtml(entry.note) : '') + '</span>';
+        box.appendChild(div);
+      });
+    }
+
+    function drawWeightChart(canvasId, emptyId) {
+      const canvas = document.getElementById(canvasId);
+      const empty = document.getElementById(emptyId);
+      if (!canvas || !empty) return;
+      const entries = getSortedWeightEntries();
+      if (entries.length < 2) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(320, rect.width || 640);
+      const height = 280;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      canvas.style.height = height + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const styles = getComputedStyle(document.body);
+      const textColor = styles.getPropertyValue('--text').trim();
+      const mutedColor = styles.getPropertyValue('--muted').trim();
+      const gridColor = styles.getPropertyValue('--chart-grid').trim();
+      const accent = styles.getPropertyValue('--accent').trim();
+      const accent3 = styles.getPropertyValue('--accent-3').trim();
+      const padding = { left: 54, right: 22, top: 28, bottom: 52 };
+      const plotW = width - padding.left - padding.right;
+      const plotH = height - padding.top - padding.bottom;
+      const weights = entries.map(e => e.weight);
+      let minW = Math.min(...weights), maxW = Math.max(...weights);
+      if (minW === maxW) { minW -= 1; maxW += 1; }
+      else { const gap = (maxW - minW) * 0.18; minW -= gap; maxW += gap; }
+      const x = i => padding.left + (plotW * i) / (entries.length - 1);
+      const y = w => padding.top + ((maxW - w) / (maxW - minW)) * plotH;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = gridColor;
+      ctx.fillStyle = mutedColor;
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const gy = padding.top + (plotH * i) / 4;
+        const value = maxW - ((maxW - minW) * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, gy);
+        ctx.lineTo(width - padding.right, gy);
+        ctx.stroke();
+        ctx.fillText(value.toFixed(1) + 'kg', padding.left - 9, gy);
+      }
+      ctx.strokeStyle = mutedColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padding.left, padding.top);
+      ctx.lineTo(padding.left, height - padding.bottom);
+      ctx.lineTo(width - padding.right, height - padding.bottom);
+      ctx.stroke();
+      const gradient = ctx.createLinearGradient(padding.left, 0, width - padding.right, 0);
+      gradient.addColorStop(0, accent);
+      gradient.addColorStop(1, accent3);
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      entries.forEach((entry, index) => { index ? ctx.lineTo(x(index), y(entry.weight)) : ctx.moveTo(x(index), y(entry.weight)); });
+      ctx.stroke();
+      entries.forEach((entry, index) => {
+        ctx.beginPath();
+        ctx.fillStyle = textColor;
+        ctx.arc(x(index), y(entry.weight), 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+      const step = Math.max(1, Math.ceil(entries.length / 5));
+      ctx.fillStyle = mutedColor;
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      entries.forEach((entry, index) => { if (index % step === 0 || index === entries.length - 1) ctx.fillText(entry.date.slice(5), x(index), height - padding.bottom + 14); });
+      const latest = entries[entries.length - 1];
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('최근 기록: ' + latest.date + ' · ' + latest.weight.toFixed(1) + 'kg', padding.left, 8);
+    }
+    function renderWeightChart() { drawWeightChart('weightChart', 'weightChartEmpty'); }
+    function renderWeightChartLarge() { drawWeightChart('weightChartLarge', 'weightChartLargeEmpty'); }
+
+    function openDiaryDateDialog(date) {
+      document.getElementById('diaryPickDate').value = date || todayString();
+      document.getElementById('diaryDateModal').classList.remove('hidden');
+    }
+    function closeDiaryDateDialog() { document.getElementById('diaryDateModal').classList.add('hidden'); }
+    function startDiaryFromModal() {
+      const date = document.getElementById('diaryPickDate').value || todayString();
+      closeDiaryDateDialog();
+      openDiaryEditor(date);
+    }
+    function randomPrompt() { return diaryPrompts[Math.floor(Math.random() * diaryPrompts.length)]; }
+    function newDiaryPrompt() {
+      appData.activeDiaryPrompt = randomPrompt();
+      document.getElementById('diaryPromptBubble').textContent = appData.activeDiaryPrompt;
+      saveData();
+    }
+    function selectMood(emoji, button) {
+      appData.selectedMood = emoji;
+      document.querySelectorAll('.mood-option').forEach(btn => btn.classList.remove('selected'));
+      if (button) button.classList.add('selected');
+    }
+    function setMoodButtons(emoji) {
+      appData.selectedMood = emoji || '';
+      document.querySelectorAll('.mood-option').forEach(btn => btn.classList.toggle('selected', btn.textContent.trim() === emoji));
+    }
+    function findDiary(date) { return appData.diaryEntries.find(entry => entry.date === date); }
+    function openDiaryEditor(date) {
+      showPage('home');
+      const entry = findDiary(date);
+      const latest = getLatestBodyRecord();
+      document.getElementById('diaryEditor').classList.remove('hidden');
+      document.getElementById('diaryStartBox').classList.add('hidden');
+      document.getElementById('diaryDate').value = date;
+      document.getElementById('diaryTitle').value = entry ? entry.title || '' : '';
+      document.getElementById('diaryMoodScore').value = entry ? entry.moodScore || '' : '';
+      document.getElementById('diaryWeather').value = entry ? entry.weather || '' : '';
+      document.getElementById('diaryWeight').value = entry ? entry.weight || '' : (latest.weight ? latest.weight : '');
+      document.getElementById('diaryHeight').value = entry ? entry.height || '' : (latest.height ? latest.height : '');
+      document.getElementById('diaryContent').value = entry ? entry.content || '' : '';
+      document.getElementById('diaryReflection').value = entry ? entry.reflection || '' : '';
+      appData.activeDiaryPrompt = entry && entry.prompt ? entry.prompt : randomPrompt();
+      document.getElementById('diaryPromptBubble').textContent = appData.activeDiaryPrompt;
+      setMoodButtons(entry ? entry.emoji : '');
+      document.getElementById('diaryEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function saveDiaryEntry() {
+      const date = document.getElementById('diaryDate').value || todayString();
+      const title = document.getElementById('diaryTitle').value.trim();
+      const moodScore = document.getElementById('diaryMoodScore').value.trim();
+      const weather = document.getElementById('diaryWeather').value.trim();
+      const weight = document.getElementById('diaryWeight').value.trim();
+      const height = document.getElementById('diaryHeight').value.trim();
+      const content = document.getElementById('diaryContent').value.trim();
+      const reflection = document.getElementById('diaryReflection').value.trim();
+      if (!date || !title || !moodScore || !appData.selectedMood) { setStatus('diaryStatus', '날짜, 제목, 행복 점수, 기분 이모티콘을 입력해주세요.', false); return; }
+      const scoreNum = safeNumber(moodScore);
+      if (!scoreNum || scoreNum < 1 || scoreNum > 10) { setStatus('diaryStatus', '행복 점수는 1~10 사이로 입력해주세요.', false); return; }
+      const entry = { date, title, moodScore: String(scoreNum), emoji: appData.selectedMood, weather, weight, height, content, reflection, prompt: appData.activeDiaryPrompt || randomPrompt(), createdAt: new Date().toISOString() };
+      const index = appData.diaryEntries.findIndex(item => item.date === date);
+      if (index >= 0) appData.diaryEntries[index] = entry; else appData.diaryEntries.push(entry);
+      if (safeNumber(weight)) upsertWeightEntry(date, height || appData.profile.height, weight, '일기 기록');
+      saveData();
+      renderAll();
+      setStatus('diaryStatus', '저장되었습니다.');
+    }
+    function renderDiaryList() {
+      const box = document.getElementById('diaryList');
+      if (!box) return;
+      const entries = [...appData.diaryEntries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+      box.innerHTML = entries.length ? '' : '<div class="mini-note">아직 작성된 일기가 없습니다.</div>';
+      entries.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = '<div><strong>' + entry.date + ' · ' + escapeHtml(entry.title) + '</strong><br><span>' + entry.emoji + ' ' + entry.moodScore + '/10' + (entry.weather ? ' · ' + escapeHtml(entry.weather) : '') + (entry.weight ? ' · ' + escapeHtml(entry.weight) + 'kg' : '') + '</span></div><div class="entry-actions"><button class="ghost-btn tiny-btn" onclick="openDiaryEditor(\'' + entry.date + '\')">열기</button></div>';
+        box.appendChild(div);
+      });
+    }
+    function setMonthToToday() {
+      document.getElementById('monthPicker').value = monthString();
+      renderMoodCalendar();
+    }
+    function renderMoodCalendar() {
+      const box = document.getElementById('moodCalendar');
+      const picker = document.getElementById('monthPicker');
+      if (!box || !picker) return;
+      const month = picker.value || monthString();
+      picker.value = month;
+      const [year, monthNum] = month.split('-').map(Number);
+      const first = new Date(year, monthNum - 1, 1);
+      const last = new Date(year, monthNum, 0);
+      const labels = ['일', '월', '화', '수', '목', '금', '토'];
+      box.innerHTML = labels.map(day => '<div class="calendar-label">' + day + '</div>').join('');
+      for (let i = 0; i < first.getDay(); i++) {
+        const empty = document.createElement('button'); empty.className = 'calendar-day empty'; empty.type = 'button'; box.appendChild(empty);
+      }
+      for (let day = 1; day <= last.getDate(); day++) {
+        const date = month + '-' + String(day).padStart(2, '0');
+        const entry = findDiary(date);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'calendar-day' + (entry ? ' has-entry' : '');
+        btn.onclick = () => openDiaryEditor(date);
+        btn.innerHTML = '<span class="num">' + day + '</span><span class="emoji">' + (entry ? entry.emoji : '＋') + '</span>';
+        box.appendChild(btn);
+      }
+    }
+
+    function saveDietMemo() {
+      appData.dietMemo = document.getElementById('dietMemo').value.trim();
+      saveData();
+      setStatus('dietStatus', '저장되었습니다.');
+    }
+
+    function renderChecklist() {
+      const defaultBox = document.getElementById('defaultChecklist');
+      const customBox = document.getElementById('customChecklist');
+      if (!defaultBox || !customBox) return;
+      defaultBox.innerHTML = '';
+      customBox.innerHTML = '';
+      appData.checklistDefaults.forEach((item, index) => {
+        const label = document.createElement('label');
+        label.className = 'check-item';
+        label.innerHTML = '<input type="checkbox" ' + (item.checked ? 'checked' : '') + ' onchange="toggleChecklistDefault(' + index + ', this.checked)"><span>' + escapeHtml(item.text) + '</span>';
+        defaultBox.appendChild(label);
+      });
+      if (!appData.checklistCustom.length) customBox.innerHTML = '<div class="mini-note">직접 추가한 항목이 없습니다.</div>';
+      appData.checklistCustom.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = '<label class="check-item" style="margin:0; flex:1;"><input type="checkbox" ' + (item.checked ? 'checked' : '') + ' onchange="toggleChecklistCustom(' + index + ', this.checked)"><span>' + escapeHtml(item.text) + '</span></label><button class="danger-btn tiny-btn" onclick="removeCustomChecklist(' + index + ')">삭제</button>';
+        customBox.appendChild(div);
+      });
+    }
+    function toggleChecklistDefault(index, checked) { appData.checklistDefaults[index].checked = checked; }
+    function toggleChecklistCustom(index, checked) { appData.checklistCustom[index].checked = checked; }
+    function addCustomChecklist() {
+      const text = document.getElementById('customChecklistInput').value.trim();
+      if (!text) return;
+      appData.checklistCustom.push({ text, checked: false });
+      document.getElementById('customChecklistInput').value = '';
+      saveData(); renderChecklist();
+    }
+    function removeCustomChecklist(index) { appData.checklistCustom.splice(index, 1); saveData(); renderChecklist(); }
+    function saveChecklistState() { saveData(); setStatus('checklistStatus', '저장되었습니다.'); renderDashboardMetrics(); }
+
+    function openExerciseLink() { window.open(EXERCISE_URL, '_blank', 'noopener,noreferrer'); }
+    function handleExerciseCardKey(event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openExerciseLink(); } }
+
+    function saveSleepEntry() {
+      const date = document.getElementById('sleepDate').value || todayString();
+      const sleepTime = document.getElementById('sleepTime').value;
+      const wakeTime = document.getElementById('wakeTime').value;
+      if (!sleepTime || !wakeTime) { setStatus('sleepStatus', '수면 시간과 기상 시간을 모두 입력해주세요.', false); return; }
+      const index = appData.sleepEntries.findIndex(e => e.date === date);
+      const entry = { date, sleepTime, wakeTime };
+      if (index >= 0) appData.sleepEntries[index] = entry; else appData.sleepEntries.push(entry);
+      saveData(); renderSleepHistory(); setStatus('sleepStatus', '저장되었습니다.');
+    }
+    function renderSleepHistory() {
+      const box = document.getElementById('sleepHistory');
+      if (!box) return;
+      const entries = [...appData.sleepEntries].sort((a, b) => b.date.localeCompare(a.date));
+      box.innerHTML = entries.length ? '' : '<div class="mini-note">아직 저장된 수면 기록이 없습니다.</div>';
+      entries.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = '<strong>' + entry.date + '</strong><span>수면 ' + entry.sleepTime + ' · 기상 ' + entry.wakeTime + '</span>';
+        box.appendChild(div);
+      });
+    }
+
+    async function requestNotificationPermission(statusId) {
+      if (!('Notification' in window)) { setStatus(statusId || 'globalStatus', '이 브라우저는 알림을 지원하지 않습니다.', false); return false; }
+      if (Notification.permission === 'granted') { setStatus(statusId || 'globalStatus', '알림이 허용되어 있습니다.'); return true; }
+      if (Notification.permission === 'denied') { setStatus(statusId || 'globalStatus', '브라우저 설정에서 알림 차단을 해제해야 합니다.', false); return false; }
+      const permission = await Notification.requestPermission();
+      const ok = permission === 'granted';
+      setStatus(statusId || 'globalStatus', ok ? '알림이 허용되었습니다.' : '알림 허용이 거부되었습니다.', ok);
+      return ok;
+    }
+    function currentPositiveMessage() { return positiveMessages[appData.messageIndex % positiveMessages.length]; }
+    function updateMessageBoxes() { const box = document.getElementById('positiveMessageBox'); if (box) box.textContent = currentPositiveMessage(); }
+    function changePositiveMessage() { appData.messageIndex = (appData.messageIndex + 1) % positiveMessages.length; saveData(); updateMessageBoxes(); }
+    async function savePositiveAlarm() {
+      const time = document.getElementById('positiveAlarmTime').value;
+      if (!time) { setStatus('positiveAlarmStatus', '시간을 설정해주세요.', false); return; }
+      if (!await requestNotificationPermission('positiveAlarmStatus')) return;
+      appData.positiveAlarm.time = time; appData.positiveAlarm.enabled = true; saveData(); startReminderLoop(); setStatus('positiveAlarmStatus', '저장되었습니다.');
+    }
+    function togglePositiveAlarm(enabled) { appData.positiveAlarm.enabled = enabled; saveData(); setStatus('positiveAlarmStatus', enabled ? '켜졌습니다.' : '꺼졌습니다.', enabled); }
+    async function saveMedicineAlarm() {
+      const name = document.getElementById('medicineName').value.trim();
+      const time = document.getElementById('medicineAlarmTime').value;
+      if (!name || !time) { setStatus('medicineAlarmStatus', '약 이름과 시간을 입력해주세요.', false); return; }
+      if (!await requestNotificationPermission('medicineAlarmStatus')) return;
+      appData.medicineAlarm = { name, time, enabled: true, lastNotified: appData.medicineAlarm.lastNotified || '' };
+      saveData(); renderAlarmBoxes(); startReminderLoop(); setStatus('medicineAlarmStatus', '저장되었습니다.');
+    }
+    function toggleMedicineAlarm(enabled) { appData.medicineAlarm.enabled = enabled; saveData(); renderAlarmBoxes(); setStatus('medicineAlarmStatus', enabled ? '켜졌습니다.' : '꺼졌습니다.', enabled); }
+    async function saveWaterReminder() {
+      const interval = document.getElementById('waterInterval').value.trim();
+      const startTime = document.getElementById('waterStartTime').value;
+      const endTime = document.getElementById('waterEndTime').value;
+      if (!safeNumber(interval) || !startTime || !endTime) { setStatus('waterAlarmStatus', '주기, 시작 시간, 종료 시간을 입력해주세요.', false); return; }
+      if (!await requestNotificationPermission('waterAlarmStatus')) return;
+      appData.waterReminder = { interval, startTime, endTime, enabled: true, lastNotified: appData.waterReminder.lastNotified || '' };
+      saveData(); renderAlarmBoxes(); startReminderLoop(); setStatus('waterAlarmStatus', '저장되었습니다.');
+    }
+    function toggleWaterReminder(enabled) { appData.waterReminder.enabled = enabled; saveData(); renderAlarmBoxes(); setStatus('waterAlarmStatus', enabled ? '켜졌습니다.' : '꺼졌습니다.', enabled); }
+    function renderAlarmBoxes() {
+      const med = document.getElementById('medicineAlarmBox');
+      const water = document.getElementById('waterAlarmBox');
+      if (med) med.textContent = appData.medicineAlarm.name && appData.medicineAlarm.time ? (appData.medicineAlarm.enabled ? appData.medicineAlarm.name + ' · ' + appData.medicineAlarm.time : '약 알림이 꺼져 있습니다.') : '아직 설정된 약 알림이 없습니다.';
+      if (water) water.textContent = appData.waterReminder.interval ? (appData.waterReminder.enabled ? appData.waterReminder.startTime + '부터 ' + appData.waterReminder.endTime + '까지 ' + appData.waterReminder.interval + '분마다' : '물 알림이 꺼져 있습니다.') : '아직 설정된 물 알림이 없습니다.';
+      updateMessageBoxes();
+    }
+    function notifyUser(title, body) { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: APP_IMAGE }); }
+    function getNowInfo() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mi = String(now.getMinutes()).padStart(2, '0');
+      return { minuteKey: yyyy + '-' + mm + '-' + dd + ' ' + hh + ':' + mi, timeKey: hh + ':' + mi, minutesNow: now.getHours() * 60 + now.getMinutes() };
+    }
+    function timeToMinutes(time) { if (!time || !time.includes(':')) return null; const [h, m] = time.split(':').map(Number); return h * 60 + m; }
+    function checkReminders() {
+      const now = getNowInfo();
+      if (appData.positiveAlarm.enabled && appData.positiveAlarm.time === now.timeKey && appData.positiveAlarm.lastNotified !== now.minuteKey) {
+        notifyUser('긍정 알림', currentPositiveMessage()); appData.positiveAlarm.lastNotified = now.minuteKey; saveData();
+      }
+      if (appData.medicineAlarm.enabled && appData.medicineAlarm.time === now.timeKey && appData.medicineAlarm.lastNotified !== now.minuteKey) {
+        notifyUser('약 복용 알림', appData.medicineAlarm.name + ' 복용할 시간입니다.'); appData.medicineAlarm.lastNotified = now.minuteKey; saveData();
+      }
+      if (appData.waterReminder.enabled) {
+        const interval = Number(appData.waterReminder.interval), start = timeToMinutes(appData.waterReminder.startTime), end = timeToMinutes(appData.waterReminder.endTime);
+        if (interval > 0 && start !== null && end !== null && now.minutesNow >= start && now.minutesNow <= end && (now.minutesNow - start) % interval === 0 && appData.waterReminder.lastNotified !== now.minuteKey) {
+          notifyUser('물 마시기 알림', '지금 물 한 컵 마실 시간입니다.'); appData.waterReminder.lastNotified = now.minuteKey; saveData();
+        }
+      }
+    }
+    function startReminderLoop() { if (reminderTimer) clearInterval(reminderTimer); checkReminders(); reminderTimer = setInterval(checkReminders, 30000); }
+
+    function getFriendByNickname(nickname) { return demoFriendDirectory.find(friend => friend.nickname.toLowerCase() === nickname.toLowerCase()); }
+    function searchFriend() {
+      const query = document.getElementById('friendSearchInput').value.trim();
+      const box = document.getElementById('friendSearchResult');
+      box.innerHTML = '';
+      if (!query) { box.innerHTML = '<div class="mini-note">닉네임을 입력해주세요.</div>'; return; }
+      if (query === appData.profile.name) { box.innerHTML = '<div class="mini-note">자기 자신은 친구로 추가할 수 없습니다.</div>'; return; }
+      const friend = getFriendByNickname(query);
+      if (!friend) { box.innerHTML = '<div class="mini-note">검색 결과가 없습니다.</div>'; return; }
+      const already = appData.friends.accepted.some(f => f.nickname === friend.nickname);
+      const pending = appData.friends.sentRequests.some(f => f.nickname === friend.nickname);
+      const div = document.createElement('div');
+      div.className = 'friend-card';
+      div.innerHTML = '<h4>' + friend.nickname + '</h4><div class="mini-note">' + (already ? '이미 친구입니다.' : pending ? '수락 대기 중입니다.' : '친구 요청을 보낼 수 있습니다.') + '</div><button class="friend-action" ' + (already || pending ? 'disabled' : '') + ' onclick="sendFriendRequest(\'' + friend.nickname + '\')">친구 추가 보내기</button>';
+      box.appendChild(div);
+    }
+    function sendFriendRequest(nickname) {
+      const friend = getFriendByNickname(nickname);
+      if (!friend) return;
+      if (!appData.friends.sentRequests.some(f => f.nickname === nickname)) appData.friends.sentRequests.push(friend);
+      saveData(); searchFriend(); renderFriends();
+    }
+    function createDemoIncomingRequest() {
+      const candidates = demoFriendDirectory.filter(f => !appData.friends.receivedRequests.some(r => r.nickname === f.nickname) && !appData.friends.accepted.some(a => a.nickname === f.nickname));
+      if (!candidates.length) return;
+      appData.friends.receivedRequests.push(candidates[0]);
+      saveData(); renderFriends();
+    }
+    function acceptFriend(nickname) {
+      const idx = appData.friends.receivedRequests.findIndex(f => f.nickname === nickname);
+      if (idx < 0) return;
+      const friend = appData.friends.receivedRequests.splice(idx, 1)[0];
+      if (!appData.friends.accepted.some(f => f.nickname === nickname)) appData.friends.accepted.push(friend);
+      saveData(); renderFriends();
+    }
+    function renderFriends() {
+      const received = document.getElementById('receivedRequests');
+      const progress = document.getElementById('friendProgressList');
+      if (!received || !progress) return;
+      received.innerHTML = appData.friends.receivedRequests.length ? '' : '<div class="mini-note">받은 요청이 없습니다.</div>';
+      appData.friends.receivedRequests.forEach(friend => {
+        const div = document.createElement('div');
+        div.className = 'entry-item';
+        div.innerHTML = '<strong>' + friend.nickname + '</strong><button class="save-btn tiny-btn" onclick="acceptFriend(\'' + friend.nickname + '\')">수락</button>';
+        received.appendChild(div);
+      });
+      progress.innerHTML = appData.friends.accepted.length ? '' : '<div class="mini-note">수락된 친구가 없습니다.</div>';
+      appData.friends.accepted.forEach(friend => {
+        const div = document.createElement('div');
+        div.className = 'friend-card';
+        div.innerHTML = '<h4>' + friend.nickname + '</h4><div class="friend-stats"><div><span>어제 기분</span><strong>' + friend.yesterdayMood + '</strong></div><div><span>목표 진행도</span><strong>' + friend.goalProgress + '%</strong></div><div><span>최근 몸무게</span><strong>' + friend.yesterdayWeight + '</strong></div></div>';
+        progress.appendChild(div);
+      });
+    }
+
+    function renderDrawerProfile() {
+      const bmi = calculateBmiStatus();
+      const latest = getLatestBodyRecord();
+      document.getElementById('drawerUserName').textContent = appData.profile.name || '사용자';
+      document.getElementById('drawerUserId').textContent = appData.profile.userId || '-';
+      document.getElementById('drawerHeight').textContent = latest.height ? latest.height.toFixed(1) + 'cm' : '-';
+      document.getElementById('drawerWeight').textContent = latest.weight ? latest.weight.toFixed(1) + 'kg' : '-';
+      document.getElementById('drawerBmi').textContent = bmi.ok ? bmi.bmi.toFixed(1) + ' / ' + bmi.score + '점' : '-';
+    }
+
+    function setTodayDefaults() {
+      const today = todayString();
+      ['quickBodyDate', 'weightDate', 'sleepDate', 'diaryPickDate'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = today; });
+      const month = document.getElementById('monthPicker'); if (month && !month.value) month.value = monthString();
+      const latest = getLatestBodyRecord();
+      const quickHeight = document.getElementById('quickHeightInput'); if (quickHeight && !quickHeight.value && latest.height) quickHeight.placeholder = String(latest.height);
+      const weightHeight = document.getElementById('weightHeight'); if (weightHeight && !weightHeight.value && latest.height) weightHeight.placeholder = String(latest.height);
+    }
+
+    function resetAllData() {
+      if (!confirm('저장된 모든 데이터를 초기화할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function addTouchAnimation() {
+      document.addEventListener('click', event => {
+        const target = event.target.closest('button, a');
+        if (!target) return;
+        target.classList.remove('touch-pop');
+        void target.offsetWidth;
+        target.classList.add('touch-pop');
+      });
+    }
+
+    function renderAll() {
+      document.body.dataset.theme = appData.theme === 'light' ? 'light' : 'dark';
+      fillProfileInputs();
+      setTodayDefaults();
+      renderThemeCards();
+      renderDrawerProfile();
+      renderBmi();
+      renderDashboardMetrics();
+      renderWeightHistory();
+      renderWeightChart();
+      renderWeightChartLarge();
+      renderDiaryList();
+      renderMoodCalendar();
+      renderChecklist();
+      renderSleepHistory();
+      renderAlarmBoxes();
+      renderFriends();
+      if (appData.activeDiaryPrompt) document.getElementById('diaryPromptBubble').textContent = appData.activeDiaryPrompt;
+      document.getElementById('signupGate').classList.toggle('hidden', !!appData.registered);
+    }
+
+    loadData();
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      addTouchAnimation();
+      startReminderLoop();
+      const initialPage = normalizePageName(window.location.hash.replace('#', ''));
+      showPage(initialPage, { replaceHistory: true, instant: true });
+    });
+    window.addEventListener('resize', () => { renderWeightChart(); renderWeightChartLarge(); });
+  </script>
+</body>
+</html>
